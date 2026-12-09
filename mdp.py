@@ -56,43 +56,90 @@ class FinancesMDP:
         return sum(p * (self.rewards[(s, a)] + self.bonus[s2] + self.gamma * V[s2]) 
                     for s2, p in self.transitions[(s, a)].items())
 
-    def compute_best_policy(self):
+    def value_iteration(self, theta=1e-4):
         V = {s: 0 for s in self.states}
         policy = {s: "" for s in self.states}
-        data = []
+        delta_history = []
+        converged = False
 
-        for _ in range(100):
+        while not converged:
             V_new = V.copy()
-            step = []
+            changes = []
 
             for state in V:
-                q = []
+                q_values = []
                 for action in self.actions[state]:
-                    q.append((self.q_value(state, action, V), action))
+                    q_values.append((self.q_value(state, action, V), action))
 
-                V_new[state] = max(q)[0]
-                policy[state] = max(q)[1]
-                
-                step.append(V_new[state])
-                
-            data.append(step)
+                best_q, best_action = max(q_values)
+                V_new[state] = best_q
+                policy[state] = best_action
 
+                changes.append(abs(V_new[state] - V[state]))
+
+            delta = max(changes)
+            converged = delta < theta             
+
+            delta_history.append(delta)
             V = V_new
 
-        arr = np.array(data)  
+        return V, policy, len(delta_history)
 
-        plt.plot(arr, marker="o")
-        plt.xlabel("Index")
-        plt.ylabel("Value")
-        plt.legend(["Rich", "Some", "Broke", "Addicted"])
-        plt.show()
+    def q_table(self):
+        V = self.value_iteration()[0]
 
-        return policy
+        q_table = {}
 
+        for s in self.states:
+            for a in self.actions[s]:
+                q_table[(s, a)] = self.q_value(s, a, V)
+
+        return q_table
+
+    def policy_evaluation(self, policy, theta=1e-4):        
+        V = {s: 0 for s in self.states}
+        delta_history = []
+        converged = False
+
+        while not converged:
+            V_new = V.copy()
+            changes = []
+
+            for state in V:
+                q = self.q_value(state, policy[state], V)
+
+                V_new[state] = q
+
+                changes.append(abs(V_new[state] - V[state]))
+
+            delta = max(changes)
+            converged = delta < theta             
+
+            delta_history.append(delta)
+            V = V_new
+
+        return V, len(delta_history)
 
 
 env = FinancesMDP()
-print(env.compute_best_policy())
+
+optimal_policy = {
+    "Rich": "Work",
+    "Some": "Invest",
+    "Broke": "Work",
+    "Addicted": "Recover",
+}
+
+live_for_the_moment_policy = {
+    "Rich": "Spend",
+    "Some": "Spend",
+    "Broke": "Drugs",
+    "Addicted": "Drugs",
+}
+print(env.value_iteration())
+print(env.policy_evaluation(optimal_policy))
+print(env.policy_evaluation(live_for_the_moment_policy))
+print(env.q_table())
 
     
 
