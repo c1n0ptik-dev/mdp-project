@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 class FinancesMDP:
-    def __init__(self, seed=None, max_steps=90, gamma=0.99):
+    def __init__(self, seed=None, max_steps=90, gamma=0.90):
         self.rng = random.Random(seed)
         self.max_steps = max_steps
         self.gamma = gamma
@@ -48,9 +48,18 @@ class FinancesMDP:
         self.bonus = {"Rich": 5, "Some": 0, "Broke": -8, "Addicted": 0}
 
     def reset(self):
-        self.state = None
+        self.state = self.rng.choices(self.states, weights=[0.1, 0.6, 0.3, 0])[0]
         self.time = 0
         return self.state
+
+    def step(self, action):
+        transitions = self.transitions[(self.state, action)]
+        new_state = self.rng.choices(list(transitions.keys()), weights=transitions.values(), k = 1)[0]
+        reward = self.rewards[(self.state, action)] + self.bonus[new_state]
+        self.state = new_state
+        self.time += 1
+
+        return self.state, reward, self.time == self.max_steps
 
     def q_value(self, s, a, V):
         return sum(p * (self.rewards[(s, a)] + self.bonus[s2] + self.gamma * V[s2]) 
@@ -121,25 +130,11 @@ class FinancesMDP:
         return V, len(delta_history)
 
 
-env = FinancesMDP()
 
-optimal_policy = {
-    "Rich": "Work",
-    "Some": "Invest",
-    "Broke": "Work",
-    "Addicted": "Recover",
-}
 
-live_for_the_moment_policy = {
-    "Rich": "Spend",
-    "Some": "Spend",
-    "Broke": "Drugs",
-    "Addicted": "Drugs",
-}
-print(env.value_iteration())
-print(env.policy_evaluation(optimal_policy))
-print(env.policy_evaluation(live_for_the_moment_policy))
-print(env.q_table())
+
+
+
 
     
 
